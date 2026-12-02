@@ -179,15 +179,15 @@ export default function SettingsScreen() {
                     ? 'VIP 1ON1 (Annual)'
                     : 'Personalized Fitness Plan'
                   : isInTrial && !isTrialExpired
-                  ? '4-Month Free Trial'
-                  : 'Membership Expired'}
+                  ? 'Free Trial'
+                  : 'Starter (Free)'}
               </Text>
               <Text style={styles.premiumRenewal}>
                 {subscription?.status === 'active'
                   ? `Renews on ${formattedRenewalDate}`
                   : isInTrial && !isTrialExpired
                   ? `Active — ${daysLeftInTrial} days remaining`
-                  : 'Renew to continue your membership'}
+                  : 'Upgrade to unlock personalized coaching plans'}
               </Text>
             </View>
             <Crown

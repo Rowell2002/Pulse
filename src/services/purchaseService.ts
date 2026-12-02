@@ -303,11 +303,11 @@ export async function processInAppPurchase(
         ? process.env.EXPO_PUBLIC_REVENUECAT_APPLE_API_KEY
         : process.env.EXPO_PUBLIC_REVENUECAT_GOOGLE_API_KEY;
 
-    // Simulation fallback if API key is not yet set up
     if (!apiKey) {
-      console.log('[PurchaseService] Simulation mode: activating plan without live RevenueCat key.');
-      await syncSubscriptionWithFirestore(userData.uid, plan.id);
-      return { success: true };
+      return {
+        success: false,
+        error: 'In-App Purchases are currently unavailable. Please try again later.',
+      };
     }
 
     if (!isInitialized) {

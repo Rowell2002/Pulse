@@ -8,13 +8,11 @@ import {
   SafeAreaView,
   ActivityIndicator,
   Alert,
-  TextInput,
   Linking,
 } from 'react-native';
 import {
   ChevronLeft,
   ShieldCheck,
-  Clock,
   RotateCcw,
   Flame,
   Check,
@@ -22,7 +20,6 @@ import {
   Sparkles,
   Zap,
   Crown,
-  Tag,
   CheckCircle2,
 } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
@@ -40,16 +37,14 @@ import {
 
 export default function PaywallScreen() {
   const router = useRouter();
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const styles = useThemedStyles(getStyles);
-  const { subscription, isInTrial, isTrialExpired, daysLeftInTrial, subscribe, restorePurchases, applyPromoCode } = useSubscription();
+  const { isInTrial, isTrialExpired, daysLeftInTrial, subscribe, restorePurchases } = useSubscription();
 
   // Selected plan tier (default to 'transform')
   const [selectedPlan, setSelectedPlan] = useState<PlanTier>('transform');
   const [isProcessing, setIsProcessing] = useState(false);
   const [isRestoring, setIsRestoring] = useState(false);
-  const [promoCodeInput, setPromoCodeInput] = useState('');
-  const [isApplyingPromo, setIsApplyingPromo] = useState(false);
   const [localizedPrices, setLocalizedPrices] = useState<Record<string, string>>({});
 
   useEffect(() => {
@@ -89,32 +84,6 @@ export default function PaywallScreen() {
       router.back();
     } else {
       router.replace('/(tabs)/home' as any);
-    }
-  };
-
-  const handleApplyPromo = async () => {
-    const code = promoCodeInput.trim().toUpperCase();
-    if (!code) {
-      Alert.alert('Promo Code', 'Please enter a promo code.');
-      return;
-    }
-    setIsApplyingPromo(true);
-    try {
-      const res = await applyPromoCode(code);
-      if (res.success) {
-        Alert.alert(
-          '🎉 Promo Code Applied!',
-          'Your promotional code has been applied successfully. Enjoy your full access!',
-          [{ text: 'Continue', onPress: handleDismiss }]
-        );
-        setPromoCodeInput('');
-      } else {
-        Alert.alert('Promo Code Notice', res.error || 'Invalid promo code. Please check the code and try again.');
-      }
-    } catch (err: any) {
-      Alert.alert('Error', err.message || 'Failed to apply promo code.');
-    } finally {
-      setIsApplyingPromo(false);
     }
   };
 
@@ -222,52 +191,19 @@ export default function PaywallScreen() {
           <Text style={styles.heroSubHeader}>Plan Comparison</Text>
         </View>
 
-        {/* Promo Code Section */}
-        {isInTrial && !isTrialExpired ? (
+        {/* Active Trial / Expired Trial Banner */}
+        {isInTrial && !isTrialExpired && (
           <GlassCard style={styles.trialBanner} active>
             <View style={styles.trialBannerContent}>
               <View style={styles.trialIconWrapper}>
                 <Sparkles size={20} color={colors.primary} />
               </View>
               <View style={styles.trialTextWrapper}>
-                <Text style={styles.trialBannerTitle}>Promo Access Active</Text>
+                <Text style={styles.trialBannerTitle}>Free Trial Active</Text>
                 <Text style={styles.trialBannerSubtitle}>
-                  You have <Text style={styles.highlightText}>{daysLeftInTrial} days remaining</Text> in your promo period.
+                  You have <Text style={styles.highlightText}>{daysLeftInTrial} days remaining</Text> in your trial period.
                 </Text>
               </View>
-            </View>
-          </GlassCard>
-        ) : (
-          <GlassCard style={styles.promoCard}>
-            <View style={styles.promoHeader}>
-              <Tag size={16} color={colors.primary} />
-              <Text style={styles.promoTitle}>Have a Promo Code?</Text>
-            </View>
-            <Text style={styles.promoSubtitle}>
-              Enter your promotional access code below.
-            </Text>
-            <View style={styles.promoInputRow}>
-              <TextInput
-                style={styles.promoInput}
-                placeholder="Enter promo code"
-                placeholderTextColor={colors.textMuted}
-                value={promoCodeInput}
-                onChangeText={setPromoCodeInput}
-                autoCapitalize="characters"
-                autoCorrect={false}
-              />
-              <TouchableOpacity
-                style={[styles.promoApplyBtn, isApplyingPromo && styles.disabledButton]}
-                activeOpacity={0.85}
-                onPress={handleApplyPromo}
-                disabled={isApplyingPromo}
-              >
-                {isApplyingPromo ? (
-                  <ActivityIndicator size="small" color="#000000" />
-                ) : (
-                  <Text style={styles.promoApplyText}>Apply</Text>
-                )}
-              </TouchableOpacity>
             </View>
           </GlassCard>
         )}
@@ -281,7 +217,7 @@ export default function PaywallScreen() {
               <View style={styles.trialTextWrapper}>
                 <Text style={[styles.trialBannerTitle, { color: '#EF4444' }]}>Free Trial Expired</Text>
                 <Text style={styles.trialBannerSubtitle}>
-                  Apply promo code or select a fitness plan below to continue training.
+                  Select a fitness plan below to continue your personalized training.
                 </Text>
               </View>
             </View>
@@ -381,7 +317,7 @@ export default function PaywallScreen() {
                   ]}
                 >
                   <Text style={styles.tablePlanTitle}>STARTER</Text>
-                  <Text style={styles.tablePlanPrice}>$19.99</Text>
+                  <Text style={styles.tablePlanPrice}>{getPlanPrice('starter')}</Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
@@ -394,7 +330,7 @@ export default function PaywallScreen() {
                   ]}
                 >
                   <Text style={[styles.tablePlanTitle, { color: colors.primary }]}>TRANSFORM</Text>
-                  <Text style={styles.tablePlanPrice}>$39.99</Text>
+                  <Text style={styles.tablePlanPrice}>{getPlanPrice('transform')}</Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
@@ -407,7 +343,7 @@ export default function PaywallScreen() {
                   ]}
                 >
                   <Text style={styles.tablePlanTitle}>VIP 1ON1</Text>
-                  <Text style={styles.tablePlanPrice}>$119.99</Text>
+                  <Text style={styles.tablePlanPrice}>{getPlanPrice('vip')}</Text>
                 </TouchableOpacity>
               </View>
 
@@ -616,64 +552,6 @@ const getStyles = (colors: any, isDark: boolean) =>
       fontWeight: '600',
       textAlign: 'center',
       letterSpacing: 0.2,
-    },
-    promoCard: {
-      padding: 16,
-      borderRadius: 14,
-      borderWidth: 1.5,
-      borderColor: colors.border,
-      gap: 8,
-    },
-    promoHeader: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 6,
-    },
-    promoTitle: {
-      fontSize: 14,
-      fontWeight: '800',
-      color: colors.textPrimary,
-    },
-    promoSubtitle: {
-      fontSize: 12,
-      color: colors.textMuted,
-      lineHeight: 16,
-    },
-    promoHighlight: {
-      color: colors.primary,
-      fontWeight: '800',
-    },
-    promoInputRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 8,
-      marginTop: 4,
-    },
-    promoInput: {
-      flex: 1,
-      height: 42,
-      backgroundColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.05)',
-      borderRadius: 8,
-      paddingHorizontal: 12,
-      color: colors.textPrimary,
-      fontSize: 13,
-      fontWeight: '700',
-      letterSpacing: 1,
-      borderWidth: 1,
-      borderColor: colors.border,
-    },
-    promoApplyBtn: {
-      height: 42,
-      paddingHorizontal: 18,
-      backgroundColor: colors.primary,
-      borderRadius: 8,
-      justifyContent: 'center',
-      alignItems: 'center',
-    },
-    promoApplyText: {
-      fontSize: 13,
-      fontWeight: '900',
-      color: '#000000',
     },
     trialBanner: {
       padding: 14,

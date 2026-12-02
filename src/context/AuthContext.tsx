@@ -23,10 +23,7 @@ export interface UserSubscription {
   plan: 'starter' | 'transform' | 'vip' | 'monthly' | 'annual' | 'free_trial';
   trialStartedAt?: string;
   trialEndsAt?: string;
-  promoCode?: string;
   currentPeriodEnd?: string;
-  stripeCustomerId?: string;
-  stripeSubscriptionId?: string;
   iapOriginalTransactionId?: string;
   iapProductId?: string;
   revenueCatAppUserId?: string;
@@ -78,31 +75,14 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-// Helper to grant 4-month trial when promo code PULSE4FREE is applied
-export function getPromoCodeTrial(fromDate = new Date()): UserSubscription {
-  const trialEnds = new Date(fromDate.getTime() + 120 * 24 * 60 * 60 * 1000); // 120 days = 4 months
-  return {
-    status: 'trialing',
-    plan: 'free_trial',
-    promoCode: 'PULSE4FREE',
-    trialStartedAt: fromDate.toISOString(),
-    trialEndsAt: trialEnds.toISOString(),
-  };
-}
-
-// Default subscription for new accounts without promo code (payments required)
+// Default subscription for new accounts (Starter free tier; upgrades via Apple In-App Purchase)
 export function getDefaultNewUserSubscription(fromDate = new Date()): UserSubscription {
   return {
     status: 'expired',
-    plan: 'free_trial',
+    plan: 'starter',
     trialStartedAt: fromDate.toISOString(),
     trialEndsAt: fromDate.toISOString(),
   };
-}
-
-// Legacy alias for compatibility
-export function getDefaultFourMonthTrial(fromDate = new Date()): UserSubscription {
-  return getDefaultNewUserSubscription(fromDate);
 }
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -158,17 +138,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
           if (userDocSnap.exists()) {
             const profileData = userDocSnap.data() as UserProfile;
-            // Backfill 4-month trial if missing
+            // Backfill default Starter tier if subscription field is missing
             if (!profileData.subscription) {
-              const defaultTrial = getDefaultFourMonthTrial(
+              const defaultSub = getDefaultNewUserSubscription(
                 profileData.createdAt ? new Date(profileData.createdAt) : new Date()
               );
-              await updateDoc(userDocRef, { subscription: defaultTrial });
-              profileData.subscription = defaultTrial;
+              await updateDoc(userDocRef, { subscription: defaultSub });
+              profileData.subscription = defaultSub;
             }
             setUserData(profileData);
           } else {
-            // Profile doesn't exist, create a default one with 4 months free trial
+            // Profile doesn't exist, create a default one on the Starter tier
             const now = new Date();
             const newProfile: UserProfile = {
               uid: firebaseUser.uid,
@@ -181,7 +161,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               avatar: firebaseUser.photoURL || undefined,
               role: 'athlete',
               selectedGoal: null,
-              subscription: getDefaultFourMonthTrial(now),
+              subscription: getDefaultNewUserSubscription(now),
               settings: {
                 pushNotifications: true,
                 emailReports: false,
@@ -252,7 +232,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         bio: 'Pushing boundaries with Pulse.',
         role: 'athlete',
         selectedGoal: null,
-        subscription: getDefaultFourMonthTrial(now),
+        subscription: getDefaultNewUserSubscription(now),
         settings: {
           pushNotifications: true,
           emailReports: false,
@@ -309,11 +289,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           existingData.avatar = firebaseUser.photoURL;
         }
         if (!existingData.subscription) {
-          const defaultTrial = getDefaultFourMonthTrial(
+          const defaultSub = getDefaultNewUserSubscription(
             existingData.createdAt ? new Date(existingData.createdAt) : new Date()
           );
-          await updateDoc(userDocRef, { subscription: defaultTrial });
-          existingData.subscription = defaultTrial;
+          await updateDoc(userDocRef, { subscription: defaultSub });
+          existingData.subscription = defaultSub;
         }
         setUserData(existingData);
       } else {
@@ -330,7 +310,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           avatar: firebaseUser.photoURL || googleUser?.photo || undefined,
           role: 'athlete',
           selectedGoal: null,
-          subscription: getDefaultFourMonthTrial(now),
+          subscription: getDefaultNewUserSubscription(now),
           settings: {
             pushNotifications: true,
             emailReports: false,
@@ -419,11 +399,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           existingData.name = appleFullName;
         }
         if (!existingData.subscription) {
-          const defaultTrial = getDefaultFourMonthTrial(
+          const defaultSub = getDefaultNewUserSubscription(
             existingData.createdAt ? new Date(existingData.createdAt) : new Date()
           );
-          await updateDoc(userDocRef, { subscription: defaultTrial });
-          existingData.subscription = defaultTrial;
+          await updateDoc(userDocRef, { subscription: defaultSub });
+          existingData.subscription = defaultSub;
         }
         setUserData(existingData);
       } else {
@@ -440,7 +420,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           bio: 'Welcome to Pulse! Push your limits.',
           role: 'athlete',
           selectedGoal: null,
-          subscription: getDefaultFourMonthTrial(now),
+          subscription: getDefaultNewUserSubscription(now),
           settings: {
             pushNotifications: true,
             emailReports: false,

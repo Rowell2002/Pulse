@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useMemo, useEffect } from 'react';
-import { useAuth, UserSubscription, getPromoCodeTrial } from './AuthContext';
+import { useAuth, UserSubscription } from './AuthContext';
 import {
   processInAppPurchase,
   restoreInAppPurchases,
@@ -33,7 +33,6 @@ interface SubscriptionContextType {
   hasPermission: (feature: PlanFeatureKey) => PlanFeaturePermission;
   subscribe: (planId: PlanTier | string) => Promise<{ success: boolean; error?: string; userCancelled?: boolean }>;
   restorePurchases: () => Promise<{ success: boolean; restored: boolean; message: string }>;
-  applyPromoCode: (code: string) => Promise<{ success: boolean; error?: string }>;
   cancelSubscription: () => Promise<void>;
 }
 
@@ -56,7 +55,7 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
       return {
         isSubscribed: false,
         isInTrial: false,
-        isTrialExpired: true,
+        isTrialExpired: false,
         daysLeftInTrial: 0,
         formattedRenewalDate: null,
       };
@@ -92,40 +91,20 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
       };
     }
 
+    const hadPriorTrial = Boolean(
+      subscription.trialStartedAt &&
+      subscription.trialEndsAt &&
+      subscription.trialEndsAt !== subscription.trialStartedAt
+    );
+
     return {
       isSubscribed: false,
       isInTrial: false,
-      isTrialExpired: true,
+      isTrialExpired: hadPriorTrial,
       daysLeftInTrial: 0,
       formattedRenewalDate: null,
     };
   }, [subscription]);
-
-  // Apply promo code (PULSE4FREE = 4 Months Free)
-  const applyPromoCode = async (code: string) => {
-    if (!user) {
-      return { success: false, error: 'You must be signed in to apply a promo code.' };
-    }
-    const cleanCode = code.trim().toUpperCase();
-    if (cleanCode !== 'PULSE4FREE') {
-      return { success: false, error: 'Invalid promo code. Please enter a valid code.' };
-    }
-    if (subscription?.promoCode === 'PULSE4FREE' && subscription?.status === 'trialing' && !isTrialExpired) {
-      return { success: false, error: 'This promo code is already active on this account.' };
-    }
-
-    try {
-      const now = new Date();
-      const trialData = getPromoCodeTrial(now);
-      const userDocRef = doc(db, 'users', user.uid);
-      await updateDoc(userDocRef, {
-        subscription: trialData,
-      });
-      return { success: true };
-    } catch (err: any) {
-      return { success: false, error: err.message || 'Failed to apply promo code.' };
-    }
-  };
 
   // Trigger Native In-App Purchase
   const subscribe = async (planId: PlanTier | string) => {
@@ -176,7 +155,6 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
         hasPermission,
         subscribe,
         restorePurchases,
-        applyPromoCode,
         cancelSubscription,
       }}
     >

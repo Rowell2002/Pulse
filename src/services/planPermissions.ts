@@ -30,10 +30,17 @@ export interface PlanFeaturePermission {
  */
 export function resolveUserPlanTier(subscription: UserSubscription | null | undefined): PlanTier {
   if (!subscription) return 'starter';
-  
+
   if (subscription.status === 'trialing') {
-    // Users in free trial experience full features
-    return 'vip';
+    const trialEnds = subscription.trialEndsAt ? new Date(subscription.trialEndsAt) : null;
+    if (!trialEnds || trialEnds.getTime() > Date.now()) {
+      return 'vip';
+    }
+    return 'starter';
+  }
+
+  if (subscription.status === 'expired' || subscription.status === 'canceled') {
+    return 'starter';
   }
 
   const plan = subscription.plan;
